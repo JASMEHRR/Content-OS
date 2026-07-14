@@ -1,0 +1,40 @@
+:root {
+  --bg: #0f1115; --panel: #171a21; --border: #2a2f3a;
+  --text: #d7dce5; --muted: #8b93a3; --accent: #4f8cff;
+  --ok: #3fb96f; --err: #e0566a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 20px 64px; }
+h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
+a { color: var(--accent); text-decoration: none; }
+
+.topbar { display: flex; gap: 18px; align-items: center; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.topbar .brand { font-weight: 700; margin-right: 8px; }
+.topbar a { color: var(--muted); } .topbar a.active, .topbar a:hover { color: var(--text); }
+.topbar .version { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card-error { border-color: var(--err); }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; }
+.card p { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.badge { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 20px; padding: 1px 8px; }
+
+.status { font-weight: 600; } .status-idle { color: var(--muted); }
+.status-running, .status-run_requested { color: var(--accent); }
+.error { color: var(--err); }
+.muted { color: var(--muted); }
+.flash-ok { color: var(--ok); } .flash-err { color: var(--err); }
+
+table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+th { color: var(--muted); font-weight: 600; }
+code { background: #10131a; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+
+button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+button:hover { filter: brightness(1.1); }
+input { background: #10131a; border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 7px 10px; font-size: 13px; }
+.cred-form { display: flex; gap: 10px; margin-top: 10px; }
+.cred-form input[name="key"] { width: 280px; }
+.cred-form input[name="value"] { flex: 1; }

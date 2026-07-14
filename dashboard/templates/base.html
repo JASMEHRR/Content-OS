@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content OS</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <nav class="topbar">
+    <span class="brand">Content OS</span>
+    <a href="/" class="{{ 'active' if page == 'home' else '' }}">Home</a>
+    <a href="/settings" class="{{ 'active' if page == 'settings' else '' }}">Settings</a>
+    <span class="version">core {{ core_version }} · api {{ core_api_version }}</span>
+  </nav>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

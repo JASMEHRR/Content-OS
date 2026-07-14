@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Engines</h1>
+{% if engines %}
+<div class="cards">
+  {% for e in engines %}
+  <div class="card {{ 'card-error' if e.error or not e.compatible else '' }}">
+    <div class="card-head">
+      <strong>{{ e.name }}</strong>
+      <span class="badge">v{{ e.version }}</span>
+    </div>
+    {% if e.error %}
+      <p class="error">{{ e.error }}</p>
+    {% elif not e.compatible %}
+      <p class="error">targets core API {{ e.core_api }} (platform: {{ core_api_version }})</p>
+    {% else %}
+      <p>status: <span class="status status-{{ e.status }}">{{ e.status }}</span></p>
+      <p>last run: {{ e.last_run_at or 'never' }}</p>
+    {% endif %}
+    <form method="post" action="/engines/{{ e.name }}/toggle">
+      <input type="hidden" name="enabled" value="{{ 'off' if e.enabled else 'on' }}">
+      <button type="submit">{{ 'Disable' if e.enabled else 'Enable' }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="muted">No engines installed yet. The demo and clip-jobs engines arrive in later phases.</p>
+{% endif %}
+
+<h2>Render queue</h2>
+<p class="muted">Empty — the render queue ships in Phase 2.</p>
+
+<h2>Approval queue</h2>
+<p class="muted">Empty — the approval queue ships in Phase 3. Nothing publishes without passing through it.</p>
+{% endblock %}

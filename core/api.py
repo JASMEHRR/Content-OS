@@ -1,0 +1,83 @@
+"""The versioned engine-facing API surface.
+
+THIS IS THE ONLY MODULE ENGINES MAY IMPORT (enforced by tests/test_isolation.py).
+Everything an engine needs from the platform is exposed or re-exported here.
+Breaking changes to this surface bump CORE_API_VERSION; the compatibility
+matrix (tests/test_compat_matrix.py) runs every engine's smoke test against it.
+"""
+
+from __future__ import annotations
+
+import logging
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from core import CORE_API_VERSION as CORE_API_VERSION  # re-export
+from core.config import get_settings
+from core.store import kv_delete, kv_get, kv_set
+
+
+@dataclass
+class EngineKV:
+    """Engine-scoped persistent key/value state (JSON values)."""
+
+    engine_name: str
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return kv_get(self.engine_name, key, default)
+
+    def set(self, key: str, value: Any) -> None:
+        kv_set(self.engine_name, key, value)
+
+    def delete(self, key: str) -> None:
+        kv_delete(self.engine_name, key)
+
+
+@dataclass
+class JobContext:
+    """Handed to an engine for every run/smoke test.
+
+    Grows with core: Phase 2 adds queue/media/tts/llm accessors, Phase 3 adds
+    approval-queue submission and the creator registry. Engines only ever
+    receive capabilities through this object - never by importing core internals.
+    """
+
+    engine_name: str
+    work_dir: Path
+    logger: logging.Logger
+    kv: EngineKV = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.kv = EngineKV(self.engine_name)
+
+
+class Engine(ABC):
+    """Base class every engine implements (see docs/ENGINE_API.md)."""
+
+    name: str
+    version: str
+
+    @abstractmethod
+    def run(self, ctx: JobContext) -> None:
+        """Execute one production run of the engine's pipeline."""
+
+    @abstractmethod
+    def smoke_test(self, ctx: JobContext) -> None:
+        """Fast self-check exercising the engine's core path.
+
+        Must not publish, must not require credentials, must raise on failure.
+        Run by the compatibility matrix whenever core changes.
+        """
+
+
+def make_job_context(engine_name: str) -> JobContext:
+    settings = get_settings()
+    work_dir = settings.jobs_dir / engine_name
+    work_dir.mkdir(parents=True, exist_ok=True)
+    return JobContext(
+        engine_name=engine_name,
+        work_dir=work_dir,
+        logger=logging.getLogger(f"engine.{engine_name}"),
+    )

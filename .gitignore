@@ -1,0 +1,18 @@
+# Secrets - never committed
+.env
+
+# Environment
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Local data (lives on X:\ContentOS-Data by default; ignore if relocated here)
+data/
+
+# Editor/OS
+.vscode/
+.idea/
+Thumbs.db

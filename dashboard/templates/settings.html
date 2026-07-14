@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Settings</h1>
+
+{% if saved == 'ok' %}<p class="flash-ok">Credential saved.</p>{% endif %}
+{% if saved == 'rejected' %}<p class="flash-err">CONTENTOS_* platform settings are edited in .env directly, not here.</p>{% endif %}
+{% if saved == 'invalid' %}<p class="flash-err">Invalid key name. Use letters, digits and underscores (e.g. GROQ_API_KEY).</p>{% endif %}
+
+<h2>Credentials</h2>
+<p class="muted">Stored in the gitignored .env file. Values are never displayed back in full and never written to logs.</p>
+<table>
+  <tr><th>Key</th><th>Value</th></tr>
+  {% for key, masked in secrets.items() %}
+  <tr><td><code>{{ key }}</code></td><td><code>{{ masked }}</code></td></tr>
+  {% else %}
+  <tr><td colspan="2" class="muted">No credentials stored yet.</td></tr>
+  {% endfor %}
+</table>
+
+<form method="post" action="/settings/credentials" class="cred-form" autocomplete="off">
+  <input name="key" placeholder="KEY_NAME (e.g. GROQ_API_KEY)" required>
+  <input name="value" type="password" placeholder="value" required>
+  <button type="submit">Save</button>
+</form>
+
+<h2>Engines</h2>
+<table>
+  <tr><th>Engine</th><th>Version</th><th>Core API</th><th>Compatible</th><th>Enabled</th></tr>
+  {% for e in engines %}
+  <tr>
+    <td>{{ e.name }}</td><td>{{ e.version }}</td><td>{{ e.core_api }}</td>
+    <td>{{ 'yes' if e.compatible else 'NO' }}</td>
+    <td>{{ 'yes' if e.enabled else 'no' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No engines installed.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Jarvis API</h2>
+<p class="muted">Bearer token lives in .env as <code>CONTENTOS_API_TOKEN</code> (auto-generated on first run).
+All <code>/api/v1</code> routes require it. The API has no publish/approve capability by design — see docs/JARVIS_API.md.</p>
+{% endblock %}
