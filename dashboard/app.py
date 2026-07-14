@@ -40,6 +40,9 @@ async def lifespan(app: FastAPI):
         f"http://localhost:{settings.port}",
         f"http://127.0.0.1:{settings.port}",
     }
+    from core.runner import register_engine_runner
+
+    register_engine_runner()
     worker = QueueWorker()
     worker.start()
     publisher = Publisher()

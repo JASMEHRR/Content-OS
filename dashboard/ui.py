@@ -31,8 +31,14 @@ from core.registry import engine_summaries
 from core.secrets.store import is_secret_key, list_secrets_masked, set_secret
 from core.store import set_engine_state
 
+from core.registry import ENGINES_DIR, discover_engines
+
 router = APIRouter()
-templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+# Second search path lets engines contribute panel templates:
+# engines/<name>/panel.html is rendered inside the dashboard shell.
+templates = Jinja2Templates(
+    directory=[str(Path(__file__).parent / "templates"), str(ENGINES_DIR)]
+)
 
 
 @router.get("/")
@@ -89,6 +95,47 @@ def save_credential(key: str = Form(...), value: str = Form(...)):
 def toggle_engine(name: str, enabled: str = Form(...)):
     set_engine_state(name, enabled=(enabled == "on"))
     return RedirectResponse("/", status_code=303)
+
+
+# ---------- per-engine pages ----------
+
+@router.get("/engines/{name}")
+def engine_page(request: Request, name: str):
+    manifest = next((m for m in discover_engines() if m.name == name), None)
+    if manifest is None:
+        raise HTTPException(status_code=404)
+    from core.store import get_engine_state
+
+    panel_template = None
+    if (manifest.path / "panel.html").is_file():
+        panel_template = f"{name}/panel.html"
+    engine_jobs = [j for j in list_jobs(limit=200) if j.engine == name][:15]
+    engine_approvals = [a for a in list_approvals(limit=200) if a["engine"] == name][:15]
+    return templates.TemplateResponse(
+        request,
+        "engine.html",
+        {
+            "manifest": manifest,
+            "state": get_engine_state(name),
+            "jobs": engine_jobs,
+            "approvals": engine_approvals,
+            "panel_template": panel_template,
+            "core_version": CORE_VERSION,
+            "core_api_version": CORE_API_VERSION,
+            "page": "home",
+        },
+    )
+
+
+@router.post("/engines/{name}/run-ui")
+def engine_run_ui(name: str):
+    from core.runner import request_engine_run
+
+    try:
+        request_engine_run(name)
+    except ValueError:
+        raise HTTPException(status_code=404)
+    return RedirectResponse(f"/engines/{name}", status_code=303)
 
 
 # ---------- approval queue (the only approve/reject surface) ----------

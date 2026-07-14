@@ -1,5 +1,16 @@
 # core changelog
 
+## 0.4.0 — core API 1.0 (Phase 4)
+- Engine runner: engine runs execute as "engine_run" queue jobs; state
+  transitions (queued/running/idle/failed) recorded; params via JobContext.
+- Scaffolding: engines/_template + `contentos new-engine` + `contentos cli
+  <engine> run` (synchronous, no dashboard needed).
+- Panels: engines/<name>/panel.html renders inside the engine's dashboard page.
+- core.api additions (backward compatible): run_ffmpeg re-export,
+  JobContext.params, get_channel_by_name.
+- Compatibility matrix is live: demo engine's smoke test runs on every core
+  change.
+
 ## 0.3.0 — core API 1.0 (Phase 3)
 - Publishing: channels, connectors (YouTube real/private-forced, Instagram +
   Pinterest staged, TikTok stub), calendars + jitter, publisher loop.

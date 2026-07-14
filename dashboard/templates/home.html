@@ -6,7 +6,7 @@
   {% for e in engines %}
   <div class="card {{ 'card-error' if e.error or not e.compatible else '' }}">
     <div class="card-head">
-      <strong>{{ e.name }}</strong>
+      <strong><a href="/engines/{{ e.name }}">{{ e.name }}</a></strong>
       <span class="badge">v{{ e.version }}</span>
     </div>
     {% if e.error %}

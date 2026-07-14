@@ -31,10 +31,12 @@ copied straight from it.
 
 ### GET /api/v1/engines/{name} — one engine (404 if unknown)
 
-### POST /api/v1/engines/{name}/run — request an engine run
+### POST /api/v1/engines/{name}/run — queue an engine run
 ```json
-{"engine": "demo", "status": "run_requested"}
+{"engine": "demo", "status": "queued", "job_id": 42}
 ```
+404 for unknown or disabled engines. The run executes on the render queue;
+poll `GET /queue` or `GET /engines/{name}` for progress.
 
 ### POST /api/v1/engines/{name}/stop — request an engine stop
 

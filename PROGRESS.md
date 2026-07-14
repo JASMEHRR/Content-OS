@@ -34,9 +34,18 @@
   double queries) + inline security review (added .env value injection
   guard; skill itself needs origin/HEAD which this local-only repo lacks).
   68 tests green.
-- [ ] **Phase 4 — Engine system + demo**: `_template/`, `contentos new-engine`,
-  compat matrix live, demo engine E2E (render → approval → private upload),
-  ENGINE_API.md.
+- [x] **Phase 4 — Engine system + demo** (2026-07-14): engine
+  runner (runs execute as queue jobs with state transitions), per-engine
+  dashboard pages with panel.html mechanism, engines/_template/, `contentos
+  new-engine` (scaffold test proves generated engine's smoke passes),
+  `contentos cli <engine> run` synchronous runner, demo engine (TTS →
+  whisper → karaoke captions → 9:16 → approval queue, offline smoke test),
+  compat matrix LIVE (demo smoke runs on core changes), ENGINE_API.md
+  written from demo. 76 tests green. Real demo run executed via
+  `contentos cli demo run` (Edge-TTS + whisper + full render): approval
+  item 1 sits in the queue, channel UNBOUND until `test-youtube` channel
+  is created + credentialed in Settings. Live-verified /engines/demo and
+  /approvals pages.
 - [ ] **Phase 5 — clip-jobs + polish + handoff**: contentrewards source,
   campaign inbox, approval-queue UX (shortcuts/autoplay), JARVIS_API.md
   complete, ENGINE_ADOPTION.md final, HANDOFF.md, final report.
@@ -45,10 +54,14 @@
 1. Read this file, DECISIONS.md, and CLAUDE.md.
 2. `run.bat` should boot the dashboard; `.venv\Scripts\python.exe -m pytest -q`
    should be green before starting new work.
-3. Next up: Phase 4 — engine system + demo engine (freeze core.api 1.0,
-   engines/_template/, `contentos new-engine`, demo engine E2E through the
-   real queue + approval + private YouTube upload, ENGINE_API.md from demo).
-   No new deps expected.
+3. Next up: Phase 5 — clip_jobs engine (contentrewards.com/discover source
+   via httpx + BeautifulSoup — install beautifulsoup4 + lxml; needs a panel
+   context/action mechanism so the campaign inbox can render and one-click
+   into the creator registry), approval-queue UX polish, JARVIS_API.md +
+   ENGINE_ADOPTION.md + HANDOFF.md finalization, final report per Part D.
+4. The demo's real PRIVATE YouTube upload needs Jasmehr: create the
+   `test-youtube` channel in Settings, save the GCP client secret, Connect
+   (OAuth), then approve item 1 in /approvals.
 4. Slow-path check when touching media/TTS/whisper:
    `pytest -m integration -q` (needs network; model already cached on X:).
 

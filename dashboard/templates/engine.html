@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ manifest.name }} <span class="badge">v{{ manifest.version }}</span></h1>
+<p class="muted">status: <span class="status status-{{ state.status }}">{{ state.status }}</span>
+· last run: {{ state.last_run_at or 'never' }}
+· {{ 'enabled' if state.enabled else 'disabled' }}</p>
+
+<form method="post" action="/engines/{{ manifest.name }}/run-ui">
+  <button type="submit" {{ 'disabled' if not state.enabled else '' }}>Run now</button>
+</form>
+
+{% if panel_template %}
+  {% include panel_template %}
+{% endif %}
+
+<h2>Recent jobs</h2>
+<table>
+  <tr><th>#</th><th>Kind</th><th>Status</th><th>Progress</th><th>Error</th></tr>
+  {% for j in jobs %}
+  <tr><td>{{ j.id }}</td><td>{{ j.kind }}</td>
+      <td><span class="status status-{{ j.status }}">{{ j.status }}</span></td>
+      <td>{{ (j.progress * 100) | round }}%</td>
+      <td class="error">{{ (j.error or '')[:120] }}</td></tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No jobs yet.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Approval items from this engine</h2>
+<table>
+  <tr><th>#</th><th>Title</th><th>Status</th></tr>
+  {% for a in approvals %}
+  <tr><td>{{ a.id }}</td><td>{{ a.title }}</td><td>{{ a.status }}</td></tr>
+  {% else %}
+  <tr><td colspan="3" class="muted">Nothing submitted yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

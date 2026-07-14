@@ -26,10 +26,12 @@ from core.media import (
     mux_narration,
     probe,
     reframe_9_16,
+    run_ffmpeg,
     trim,
 )
 from core.approvals import submit_approval
 from core.creators import get_creator_by_handle
+from core.publish.channels import get_channel_by_name
 from core.media.captions import Word
 from core.queue import get_job, submit_job
 from core.store import kv_delete, kv_get, kv_set
@@ -44,12 +46,12 @@ __all__ = [
     "make_job_context",
     # media
     "FFmpegError", "probe", "trim", "reframe_9_16", "extract_thumbnail",
-    "mux_narration", "build_ass", "burn_captions", "Word",
+    "mux_narration", "build_ass", "burn_captions", "Word", "run_ffmpeg",
     # AI services
     "transcribe_words", "get_tts_provider", "TTSError",
     "llm_complete", "LLMError", "LLMUnavailable",
     # publishing side (submission only — publishing itself is gate-internal)
-    "get_creator_by_handle",
+    "get_creator_by_handle", "get_channel_by_name",
 ]
 
 
@@ -82,6 +84,7 @@ class JobContext:
     work_dir: Path
     logger: logging.Logger
     current_job_id: int | None = None
+    params: dict = field(default_factory=dict)
     kv: EngineKV = field(init=False)
 
     def __post_init__(self) -> None:

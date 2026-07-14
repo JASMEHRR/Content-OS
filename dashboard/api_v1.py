@@ -68,13 +68,14 @@ def engine_detail(name: str) -> dict:
 
 @router.post("/engines/{name}/run")
 def engine_run(name: str) -> dict:
-    """Request an engine run. Phase 1: records the request; the runner
-    arrives with the render queue in Phase 2."""
-    names = {e["name"] for e in engine_summaries()}
-    if name not in names:
-        raise HTTPException(status_code=404, detail=f"no engine named {name!r}")
-    set_engine_state(name, status="run_requested")
-    return {"engine": name, "status": "run_requested"}
+    """Queue an engine run (executed by the render queue worker)."""
+    from core.runner import request_engine_run
+
+    try:
+        job_id = request_engine_run(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"engine": name, "status": "queued", "job_id": job_id}
 
 
 @router.post("/engines/{name}/stop")

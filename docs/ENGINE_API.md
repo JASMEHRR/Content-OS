@@ -1,23 +1,48 @@
-# Engine API (core API version 1.0)
+# Engine API — core API version 1.0
 
-> SKELETON — fleshed out in Phase 4 with the demo engine as the living example.
+Engines are self-contained packages under `engines/<name>/`. Two rules are
+lint-enforced by `tests/test_isolation.py`:
 
-Engines are self-contained packages under `engines/<name>/`. They may import
-**only `core.api`** from the platform (enforced by tests/test_isolation.py)
-and never another engine.
+1. Engine code imports **only `core.api`** from the platform.
+2. Engines never import each other.
 
-## Manifest — `engines/<name>/engine.toml`
+Publishing is unreachable from engine code: connectors can only be imported
+by `core/publish/gate.py`, and the gate only publishes items a human approved
+in the dashboard. Engines hand finished content to
+`ctx.submit_for_approval(...)` and stop.
+
+The **demo engine** (`engines/demo/engine.py`) is the living, tested example
+of everything below.
+
+## Package layout
+
+```
+engines/<name>/
+├─ engine.toml        manifest (required)
+├─ __init__.py
+├─ engine.py          the Engine class
+├─ panel.html         optional Jinja fragment shown on the engine's page
+├─ publish_rules.toml optional compliance rules (see below)
+└─ README.md          what it does, params, requirements
+```
+
+Scaffold all of it: `contentos new-engine <name>` (or `run.bat cli` → same venv).
+
+## Manifest — engine.toml
 
 ```toml
 [engine]
-name = "demo"
+name = "demo"                     # unique, matches the folder name
 version = "0.1.0"
-core_api = "1.0"          # must match core.CORE_API_VERSION
+core_api = "1.0"                  # must equal core.CORE_API_VERSION to load
 module = "engines.demo.engine"
 class = "DemoEngine"
 ```
 
-## Engine class
+Incompatible or malformed manifests surface as a broken-engine card on the
+dashboard instead of crashing the platform.
+
+## The Engine class
 
 ```python
 from core.api import Engine, JobContext
@@ -26,35 +51,74 @@ class DemoEngine(Engine):
     name = "demo"
     version = "0.1.0"
 
-    def run(self, ctx: JobContext) -> None: ...
+    def run(self, ctx: JobContext) -> None:
+        """One production run. Executed AS a render-queue job, so per-engine
+        quotas apply automatically. Raise on failure - the job records it."""
+
     def smoke_test(self, ctx: JobContext) -> None:
-        # fast, no credentials, no publishing; raise on failure.
-        ...
+        """Fast OFFLINE self-check: no network, no credentials, no publishing.
+        Raise on failure. The compatibility matrix runs this for every
+        installed engine whenever core changes."""
 ```
 
-## JobContext (grows with core)
+## JobContext
 
-| Attribute | Since | Description |
-|---|---|---|
-| `engine_name` | 1.0 | The engine's manifest name |
-| `work_dir` | 1.0 | Isolated job folder under the data dir |
-| `logger` | 1.0 | Namespaced logger (secret-scrubbed) |
-| `kv` | 1.0 | Engine-scoped persistent JSON KV store |
-| `submit_job(kind, payload, priority)` | 1.0 | Queue a job under this engine (per-engine quotas apply) |
-| `job_status(job_id)` | 1.0 | Status/progress/result of a queued job |
-| `report_progress(fraction)` | 1.0 | Progress of the currently running job |
-| approvals / creators | Phase 3 | submit content, creator registry |
+| Member | Description |
+|---|---|
+| `engine_name` | manifest name |
+| `work_dir` | isolated folder under the data dir (`X:\ContentOS-Data\jobs\<name>`) |
+| `logger` | namespaced, secret-scrubbed logger |
+| `params` | dict of run parameters (from UI/API/CLI) |
+| `kv` | engine-scoped persistent JSON store: `.get/.set/.delete` |
+| `submit_job(kind, payload, priority=50)` | queue a sub-job under this engine |
+| `job_status(job_id)` | `{id, status, progress, error, result}` |
+| `report_progress(fraction)` | progress of the current run job (0..1) |
+| `submit_for_approval(title, media_path, channel_id=, creator_id=, description=, thumbnail_path=, metadata=)` | hand finished content to the approval queue; returns approval id |
 
-## Services importable from core.api (since 1.0)
+Creator-bound content: pass `creator_id` (resolve with
+`get_creator_by_handle(handle)`). If that creator's permission status is
+`none`, the item lands **blocked** with a visible reason and cannot be
+approved until permission is recorded in Settings.
 
-- **Media:** `probe`, `trim`, `reframe_9_16`, `extract_thumbnail`,
-  `mux_narration`, `build_ass` (karaoke/standard), `burn_captions`,
-  `Word`, `FFmpegError`
-- **Transcription:** `transcribe_words(audio) -> list[Word]`
-- **TTS:** `get_tts_provider("edge"|"kokoro")`, `TTSError`
-- **LLM:** `llm_complete(prompt, system=, ladder=)` — Groq→Gemini→Ollama
-  fallback; raises `LLMUnavailable` when no provider is configured, so
-  engines decide whether an LLM step is optional or fatal.
+## Services importable from core.api
 
-Publishing is NOT reachable from engines: finished content is submitted to
-the approval queue; only `core/publish/gate.py` can touch connectors.
+```python
+from core.api import (
+    # media (ffmpeg)
+    probe, trim, reframe_9_16, extract_thumbnail, mux_narration,
+    run_ffmpeg, FFmpegError,
+    # captions
+    build_ass, burn_captions, Word,        # style="karaoke" | "standard"
+    # transcription (faster-whisper, word timestamps)
+    transcribe_words,
+    # TTS
+    get_tts_provider, TTSError,            # "edge" now, "kokoro" slot
+    # LLM ladder (Groq→Gemini→Ollama, fails with LLMUnavailable if none configured)
+    llm_complete, LLMError, LLMUnavailable,
+    # publishing-side lookups (read-only)
+    get_channel_by_name, get_creator_by_handle,
+)
+```
+
+`llm_complete` raising `LLMUnavailable` is the engine's decision point:
+optional LLM steps catch it and skip; mandatory ones let it fail the run.
+
+## Compliance rules (optional)
+
+`engines/<name>/publish_rules.toml` is evaluated inside the publish gate,
+after human approval:
+
+```toml
+[rules]
+banned_terms = ["example"]
+max_title_length = 100
+llm_check = false        # true => LLM pass; fails closed with no provider
+```
+
+## Versioning contract
+
+- Additions to core.api are backward compatible within core API 1.0.
+- Breaking changes bump `CORE_API_VERSION`; engines declaring the old version
+  stop loading (visible on the dashboard) instead of failing at runtime.
+- `core/CHANGELOG.md` records every surface change; the compat matrix
+  (`pytest tests/test_compat_matrix.py`) is the enforcement.

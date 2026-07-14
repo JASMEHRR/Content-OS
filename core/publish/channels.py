@@ -55,6 +55,14 @@ def add_channel(name: str, platform: str, config: dict | None = None) -> int:
         raise ValueError(f"channel {name!r} already exists") from exc
 
 
+def get_channel_by_name(name: str) -> dict | None:
+    with get_db_engine().connect() as conn:
+        row = conn.execute(
+            text(f"SELECT {_COLS} FROM channels WHERE name = :n"), {"n": name.strip()}
+        ).fetchone()
+    return _row(row) if row else None
+
+
 def get_channel(channel_id: int) -> dict | None:
     with get_db_engine().connect() as conn:
         row = conn.execute(

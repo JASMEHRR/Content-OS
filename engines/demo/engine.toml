@@ -1,0 +1,6 @@
+[engine]
+name = "demo"
+version = "0.1.0"
+core_api = "1.0"
+module = "engines.demo.engine"
+class = "DemoEngine"
