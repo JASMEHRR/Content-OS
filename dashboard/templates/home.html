@@ -29,7 +29,17 @@
 {% endif %}
 
 <h2>Render queue</h2>
-<p class="muted">Empty — the render queue ships in Phase 2.</p>
+<p class="muted">{{ queue.pending }} pending · {{ queue.running }} running · {{ queue.done }} done · {{ queue.failed }} failed</p>
+{% if active_jobs %}
+<table>
+  <tr><th>#</th><th>Engine</th><th>Kind</th><th>Status</th><th>Progress</th></tr>
+  {% for j in active_jobs %}
+  <tr><td>{{ j.id }}</td><td>{{ j.engine }}</td><td>{{ j.kind }}</td>
+      <td><span class="status status-{{ j.status }}">{{ j.status }}</span></td>
+      <td>{{ (j.progress * 100) | round }}%</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
 
 <h2>Approval queue</h2>
 <p class="muted">Empty — the approval queue ships in Phase 3. Nothing publishes without passing through it.</p>

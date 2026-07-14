@@ -14,3 +14,15 @@
   is a secret unless it starts with `CONTENTOS_` (platform config), except
   `CONTENTOS_API_TOKEN` which is always a secret. Simple, no registry to
   maintain, scrubber derives from it.
+- **D5 (2026-07-14, Phase 2):** LLM providers call REST APIs directly via
+  httpx instead of installing the groq/google-genai SDKs the plan listed.
+  Two fewer dependencies; the ladder interface hides the difference. Swap to
+  SDKs later only if streaming/tool-use is needed.
+- **D6 (2026-07-14, Phase 2):** Engine runs execute AS queue jobs (design
+  settled ahead of Phase 4): the worker's per-engine quota then naturally
+  prevents one engine from starving others. Media calls inside a run happen
+  inline within that job's slot. Sub-jobs remain possible via
+  JobContext.submit_job.
+- **D7 (2026-07-14, Phase 2):** Whisper/device knobs are env config
+  (CONTENTOS_WHISPER_MODEL/_DEVICE, defaults small/cpu-int8), not Settings
+  UI — they change rarely and only when hardware changes.

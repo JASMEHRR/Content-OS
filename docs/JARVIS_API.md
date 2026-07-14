@@ -40,7 +40,10 @@ copied straight from it.
 
 ### GET /api/v1/queue — render queue status
 ```json
-{"pending": [], "running": [], "recent": []}
+{"summary": {"pending": 0, "running": 0, "done": 0, "failed": 0, "cancelled": 0},
+ "pending": [{"id": 1, "engine": "demo", "kind": "engine_run", "priority": 50,
+              "status": "pending", "progress": 0.0, "error": null}],
+ "running": [], "failed": []}
 ```
 
 ### GET /api/v1/approvals — approval queue counts + item summaries (read-only)

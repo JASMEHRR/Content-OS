@@ -40,8 +40,21 @@ class DemoEngine(Engine):
 | `work_dir` | 1.0 | Isolated job folder under the data dir |
 | `logger` | 1.0 | Namespaced logger (secret-scrubbed) |
 | `kv` | 1.0 | Engine-scoped persistent JSON KV store |
-| media / tts / llm / queue | Phase 2 | render + AI services |
+| `submit_job(kind, payload, priority)` | 1.0 | Queue a job under this engine (per-engine quotas apply) |
+| `job_status(job_id)` | 1.0 | Status/progress/result of a queued job |
+| `report_progress(fraction)` | 1.0 | Progress of the currently running job |
 | approvals / creators | Phase 3 | submit content, creator registry |
+
+## Services importable from core.api (since 1.0)
+
+- **Media:** `probe`, `trim`, `reframe_9_16`, `extract_thumbnail`,
+  `mux_narration`, `build_ass` (karaoke/standard), `burn_captions`,
+  `Word`, `FFmpegError`
+- **Transcription:** `transcribe_words(audio) -> list[Word]`
+- **TTS:** `get_tts_provider("edge"|"kokoro")`, `TTSError`
+- **LLM:** `llm_complete(prompt, system=, ladder=)` — Groq→Gemini→Ollama
+  fallback; raises `LLMUnavailable` when no provider is configured, so
+  engines decide whether an LLM step is optional or fatal.
 
 Publishing is NOT reachable from engines: finished content is submitted to
 the approval queue; only `core/publish/gate.py` can touch connectors.

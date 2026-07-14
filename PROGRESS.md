@@ -8,9 +8,16 @@
   CLI (`serve`, `cli`, `version`), run.bat, isolation lints, 19 tests green +
   1 expected skip (compat matrix — no engines yet). Live-verified: UI 200,
   API 401 without token / 200 with.
-- [ ] **Phase 2 — Media core**: render queue, ffmpeg utils (trim/reframe/
-  thumbnails), ASS captions (karaoke + standard), faster-whisper, TTS
-  (Edge-TTS + Kokoro slot), LLM ladder (Groq→Gemini→Ollama).
+- [x] **Phase 2 — Media core** (2026-07-14): render queue (priorities,
+  per-engine quota fairness, worker thread in dashboard lifespan, orphan
+  recovery, progress), ffmpeg utils (trim/9:16 reframe/thumbnails/narration
+  mux with progress callbacks), ASS captions (karaoke \k + standard) +
+  burn-in, faster-whisper (small/int8/CPU, model cached at
+  X:\ContentOS-Data\models\whisper), Edge-TTS + Kokoro slot, LLM ladder
+  (Groq→Gemini→Ollama via httpx, graceful no-key degradation). core.api
+  re-exports all services; JobContext gained submit_job/job_status/
+  report_progress. 44 fast tests + integration render (video+text → TTS →
+  captions → 9:16 vertical clip) PASSED against real Edge-TTS and whisper.
 - [ ] **Phase 3 — Publishing & gating**: YouTube/Instagram/Pinterest
   connectors (staged mode), calendars + jitter, approval queue + gate,
   creator registry + permission blocking, compliance hook.
@@ -25,8 +32,12 @@
 1. Read this file, DECISIONS.md, and CLAUDE.md.
 2. `run.bat` should boot the dashboard; `.venv\Scripts\python.exe -m pytest -q`
    should be green before starting new work.
-3. Next up: Phase 2 (see the approved plan for scope). New deps to install
-   then: apscheduler, edge-tts, faster-whisper (see DECISIONS.md D2).
+3. Next up: Phase 3 — publishing & gating (YouTube/IG/Pinterest connectors,
+   staged mode, calendars+jitter, approval queue + gate chokepoint, creator
+   registry, compliance hook). New deps then: apscheduler,
+   google-api-python-client, google-auth-oauthlib.
+4. Slow-path check when touching media/TTS/whisper:
+   `pytest -m integration -q` (needs network; model already cached on X:).
 
 ## Needs Jasmehr (running list — final report will consolidate)
 - Google Cloud project + OAuth client for the test YouTube channel (needed

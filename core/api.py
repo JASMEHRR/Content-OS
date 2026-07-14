@@ -16,7 +16,37 @@ from typing import Any
 
 from core import CORE_API_VERSION as CORE_API_VERSION  # re-export
 from core.config import get_settings
+from core.llm import LLMError, LLMUnavailable
+from core.llm import complete as llm_complete
+from core.media import (
+    FFmpegError,
+    build_ass,
+    burn_captions,
+    extract_thumbnail,
+    mux_narration,
+    probe,
+    reframe_9_16,
+    trim,
+)
+from core.media.captions import Word
+from core.queue import get_job, submit_job
 from core.store import kv_delete, kv_get, kv_set
+from core.transcribe import transcribe_words
+from core.tts import TTSError, get_tts_provider
+
+__all__ = [
+    "CORE_API_VERSION",
+    "Engine",
+    "JobContext",
+    "EngineKV",
+    "make_job_context",
+    # media
+    "FFmpegError", "probe", "trim", "reframe_9_16", "extract_thumbnail",
+    "mux_narration", "build_ass", "burn_captions", "Word",
+    # AI services
+    "transcribe_words", "get_tts_provider", "TTSError",
+    "llm_complete", "LLMError", "LLMUnavailable",
+]
 
 
 @dataclass
@@ -47,10 +77,29 @@ class JobContext:
     engine_name: str
     work_dir: Path
     logger: logging.Logger
+    current_job_id: int | None = None
     kv: EngineKV = field(init=False)
 
     def __post_init__(self) -> None:
         self.kv = EngineKV(self.engine_name)
+
+    def submit_job(self, kind: str, payload: dict[str, Any], priority: int = 50) -> int:
+        """Queue a job under this engine's name (per-engine quotas apply)."""
+        return submit_job(self.engine_name, kind, payload, priority)
+
+    def job_status(self, job_id: int) -> dict | None:
+        job = get_job(job_id)
+        if job is None:
+            return None
+        return {"id": job.id, "status": job.status, "progress": job.progress,
+                "error": job.error, "result": job.result}
+
+    def report_progress(self, fraction: float) -> None:
+        """Report progress of the currently running job (no-op outside a job)."""
+        if self.current_job_id is not None:
+            from core.queue import set_progress
+
+            set_progress(self.current_job_id, fraction)
 
 
 class Engine(ABC):

@@ -36,3 +36,7 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not integration'"
+markers = [
+    "integration: slow tests needing network and/or model downloads (run: pytest -m integration)",
+]

@@ -12,6 +12,7 @@ import hmac
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from core import CORE_API_VERSION, CORE_VERSION
+from core.queue import list_jobs, queue_summary
 from core.registry import engine_summaries
 from core.secrets.store import get_secret
 from core.store import set_engine_state
@@ -42,8 +43,11 @@ def status() -> dict:
             "enabled": sum(1 for e in engines if e["enabled"]),
             "running": sum(1 for e in engines if e["status"] == "running"),
         },
-        # Populated by later phases; shape is stable for Jarvis from day one.
-        "render_queue": {"pending": 0, "running": 0},
+        "render_queue": {
+            "pending": queue_summary()["pending"],
+            "running": queue_summary()["running"],
+        },
+        # Populated in Phase 3; shape is stable for Jarvis from day one.
         "approvals": {"pending": 0, "blocked": 0},
     }
 
@@ -81,10 +85,20 @@ def engine_stop(name: str) -> dict:
     return {"engine": name, "status": "stop_requested"}
 
 
+def _job_brief(job) -> dict:
+    return {"id": job.id, "engine": job.engine, "kind": job.kind,
+            "priority": job.priority, "status": job.status,
+            "progress": job.progress, "error": job.error}
+
+
 @router.get("/queue")
 def queue() -> dict:
-    """Render queue status. Real queue lands in Phase 2; shape is stable."""
-    return {"pending": [], "running": [], "recent": []}
+    return {
+        "summary": queue_summary(),
+        "pending": [_job_brief(j) for j in list_jobs(status="pending", limit=50)],
+        "running": [_job_brief(j) for j in list_jobs(status="running", limit=10)],
+        "failed": [_job_brief(j) for j in list_jobs(status="failed", limit=10)],
+    }
 
 
 @router.get("/approvals")

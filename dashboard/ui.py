@@ -9,6 +9,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from core import CORE_API_VERSION, CORE_VERSION
+from core.queue import list_jobs, queue_summary
 from core.registry import engine_summaries
 from core.secrets.store import is_secret_key, list_secrets_masked, set_secret
 from core.store import set_engine_state
@@ -24,6 +25,9 @@ def home(request: Request):
         "home.html",
         {
             "engines": engine_summaries(),
+            "queue": queue_summary(),
+            "active_jobs": list_jobs(status="running", limit=10)
+            + list_jobs(status="pending", limit=10),
             "core_version": CORE_VERSION,
             "core_api_version": CORE_API_VERSION,
             "page": "home",

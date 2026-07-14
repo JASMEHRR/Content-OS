@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from core import CORE_VERSION
 from core.config import get_settings
+from core.queue import QueueWorker
 from core.secrets.store import ensure_api_token, install_scrubber
 from core.store import init_db
 from dashboard.api_v1 import router as api_v1_router
@@ -38,8 +39,11 @@ async def lifespan(app: FastAPI):
         f"http://localhost:{settings.port}",
         f"http://127.0.0.1:{settings.port}",
     }
+    worker = QueueWorker()
+    worker.start()
     log.info("Content OS %s dashboard up on %s:%s", CORE_VERSION, settings.host, settings.port)
     yield
+    worker.stop()
 
 
 app = FastAPI(title="Content OS", version=CORE_VERSION, lifespan=lifespan)
