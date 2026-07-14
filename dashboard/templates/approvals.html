@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Approval queue</h1>
+<p class="muted">{{ summary.pending }} pending · {{ summary.blocked }} blocked ·
+{{ summary.approved }} scheduled · {{ summary.published }} published · {{ summary.failed }} failed
+&nbsp;—&nbsp; keys: <code>A</code> approve · <code>R</code> reject · <code>J/K</code> next/prev · <code>Space</code> play/pause</p>
+
+{% if pending %}
+<div class="approval-list" id="approval-list">
+  {% for item in pending %}
+  <div class="approval-card" data-id="{{ item.id }}" tabindex="0">
+    <video src="/approvals/{{ item.id }}/media" muted playsinline preload="metadata"></video>
+    <div class="approval-body">
+      <strong>{{ item.title }}</strong>
+      <p class="muted">{{ item.engine }}
+        {% if item.channel_id and channels.get(item.channel_id) %}
+          → {{ channels[item.channel_id].name }} ({{ channels[item.channel_id].platform }})
+        {% else %}→ <span class="error">no channel bound</span>{% endif %}
+      </p>
+      {% if item.description %}<p class="muted">{{ item.description[:160] }}</p>{% endif %}
+      <div class="approval-actions">
+        <form method="post" action="/approvals/{{ item.id }}/approve"><button class="btn-ok">Approve</button></form>
+        <form method="post" action="/approvals/{{ item.id }}/reject"><button class="btn-danger">Reject</button></form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="muted">Nothing waiting for review.</p>
+{% endif %}
+
+{% if blocked %}
+<h2>Blocked</h2>
+{% for item in blocked %}
+<div class="approval-card blocked">
+  <div class="approval-body">
+    <strong>{{ item.title }}</strong>
+    <p class="error">{{ item.blocked_reason }}</p>
+    <div class="approval-actions">
+      <form method="post" action="/approvals/{{ item.id }}/unblock"><button>Re-check</button></form>
+      <form method="post" action="/approvals/{{ item.id }}/reject"><button class="btn-danger">Reject</button></form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if recent %}
+<h2>Recent outcomes</h2>
+<table>
+  <tr><th>#</th><th>Title</th><th>Status</th><th>Detail</th></tr>
+  {% for item in recent %}
+  <tr><td>{{ item.id }}</td><td>{{ item.title }}</td>
+      <td><span class="status">{{ item.status }}</span></td>
+      <td class="muted">{{ item.blocked_reason or item.published_at or '' }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<script src="/static/approvals.js"></script>
+{% endblock %}

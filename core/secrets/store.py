@@ -45,6 +45,10 @@ def get_secret(key: str) -> str | None:
 def set_secret(key: str, value: str) -> None:
     if not key or not key.replace("_", "").isalnum():
         raise ValueError(f"Invalid credential key: {key!r}")
+    # .env is line-oriented: control characters in a value would let one
+    # credential inject or corrupt other entries.
+    if any(ord(c) < 32 for c in value):
+        raise ValueError("credential values must not contain newlines or control characters")
     _ensure_env_file()
     set_key(ENV_FILE, key, value, quote_mode="never")
 

@@ -25,6 +25,13 @@ def test_invalid_key_rejected(tmp_platform):
         set_secret("BAD KEY; rm", "x")
 
 
+def test_env_injection_via_value_rejected(tmp_platform):
+    import pytest
+
+    with pytest.raises(ValueError, match="control"):
+        set_secret("SNEAKY_KEY", "legit\nCONTENTOS_HOST=0.0.0.0")
+
+
 def test_masking_never_reveals_value(tmp_platform):
     set_secret("PINTEREST_TOKEN", "pina_abcdefghijklmnop")
     masked = list_secrets_masked()["PINTEREST_TOKEN"]

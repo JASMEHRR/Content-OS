@@ -31,10 +31,23 @@ _session_factory: sessionmaker | None = None
 
 def _make_engine(db_path: Path) -> SAEngine:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(
+    engine = create_engine(
         f"sqlite:///{db_path}",
         connect_args={"check_same_thread": False, "timeout": 30},
     )
+
+    # WAL: three threads write (worker, publisher, request handlers); the
+    # default rollback journal blocks readers during writes.
+    from sqlalchemy import event
+
+    @event.listens_for(engine, "connect")
+    def _set_wal(dbapi_conn, _record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.close()
+
+    return engine
 
 
 def get_db_engine() -> SAEngine:

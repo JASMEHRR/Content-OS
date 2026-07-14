@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from core import CORE_VERSION
 from core.config import get_settings
+from core.publish.publisher import Publisher
 from core.queue import QueueWorker
 from core.secrets.store import ensure_api_token, install_scrubber
 from core.store import init_db
@@ -41,8 +42,11 @@ async def lifespan(app: FastAPI):
     }
     worker = QueueWorker()
     worker.start()
+    publisher = Publisher()
+    publisher.start()
     log.info("Content OS %s dashboard up on %s:%s", CORE_VERSION, settings.host, settings.port)
     yield
+    publisher.stop()
     worker.stop()
 
 

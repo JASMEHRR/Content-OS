@@ -28,6 +28,8 @@ from core.media import (
     reframe_9_16,
     trim,
 )
+from core.approvals import submit_approval
+from core.creators import get_creator_by_handle
 from core.media.captions import Word
 from core.queue import get_job, submit_job
 from core.store import kv_delete, kv_get, kv_set
@@ -46,6 +48,8 @@ __all__ = [
     # AI services
     "transcribe_words", "get_tts_provider", "TTSError",
     "llm_complete", "LLMError", "LLMUnavailable",
+    # publishing side (submission only — publishing itself is gate-internal)
+    "get_creator_by_handle",
 ]
 
 
@@ -100,6 +104,22 @@ class JobContext:
             from core.queue import set_progress
 
             set_progress(self.current_job_id, fraction)
+
+    def submit_for_approval(self, title: str, media_path: Path | str,
+                            channel_id: int | None = None,
+                            creator_id: int | None = None,
+                            description: str = "",
+                            thumbnail_path: Path | str | None = None,
+                            metadata: dict | None = None) -> int:
+        """Hand finished content to the approval queue. This is the ONLY way
+        engine output moves toward publishing; the human approves in the
+        dashboard, the gate publishes."""
+        return submit_approval(
+            self.engine_name, title, media_path,
+            channel_id=channel_id, creator_id=creator_id,
+            description=description, thumbnail_path=thumbnail_path,
+            metadata=metadata,
+        )
 
 
 class Engine(ABC):

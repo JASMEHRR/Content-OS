@@ -5,6 +5,8 @@
 {% if saved == 'ok' %}<p class="flash-ok">Credential saved.</p>{% endif %}
 {% if saved == 'rejected' %}<p class="flash-err">CONTENTOS_* platform settings are edited in .env directly, not here.</p>{% endif %}
 {% if saved == 'invalid' %}<p class="flash-err">Invalid key name. Use letters, digits and underscores (e.g. GROQ_API_KEY).</p>{% endif %}
+{% if saved == 'oauth' %}<p class="flash-ok">OAuth flow started — complete it in the browser window that opened.</p>{% endif %}
+{% if saved == 'no_secret' %}<p class="flash-err">This channel has no OAuth client secret configured yet. Save the client secret JSON as a credential first, and set its key name in the channel config.</p>{% endif %}
 
 <h2>Credentials</h2>
 <p class="muted">Stored in the gitignored .env file. Values are never displayed back in full and never written to logs.</p>
@@ -21,6 +23,75 @@
   <input name="key" placeholder="KEY_NAME (e.g. GROQ_API_KEY)" required>
   <input name="value" type="password" placeholder="value" required>
   <button type="submit">Save</button>
+</form>
+
+<h2>Channels</h2>
+<p class="muted">One per destination account. YouTube channels each need their own Google Cloud
+project's client secret saved above (key name goes in the channel config), then Connect.</p>
+<table>
+  <tr><th>Name</th><th>Platform</th><th>Enabled</th><th>Ready</th><th></th></tr>
+  {% for c in channels %}
+  <tr>
+    <td>{{ c.name }}</td><td>{{ c.platform }}</td>
+    <td>
+      <form method="post" action="/channels/{{ c.id }}/toggle" style="display:inline">
+        <input type="hidden" name="enabled" value="{{ 'off' if c.enabled else 'on' }}">
+        <button type="submit">{{ 'Disable' if c.enabled else 'Enable' }}</button>
+      </form>
+    </td>
+    <td>{% if c.readiness[0] %}<span class="flash-ok">ready</span>
+        {% else %}<span class="muted">{{ c.readiness[1] }}</span>{% endif %}</td>
+    <td>{% if c.platform == 'youtube' %}
+      <form method="post" action="/channels/{{ c.id }}/connect"><button>Connect (OAuth)</button></form>
+    {% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No channels yet.</td></tr>
+  {% endfor %}
+</table>
+<form method="post" action="/channels/add" class="cred-form">
+  <input name="name" placeholder="channel name" required>
+  <select name="platform">
+    <option value="youtube">youtube</option>
+    <option value="instagram">instagram</option>
+    <option value="pinterest">pinterest</option>
+  </select>
+  <button type="submit">Add channel</button>
+</form>
+
+<h2>Creator registry</h2>
+<p class="muted">Content bound to a creator with permission status <code>none</code> is blocked
+from publishing. Statuses: official clipping program · written permission · none.</p>
+<table>
+  <tr><th>Handle</th><th>Platform</th><th>Permission</th><th>Notes</th></tr>
+  {% for cr in creators %}
+  <tr>
+    <td>@{{ cr.handle }}</td><td>{{ cr.platform }}</td>
+    <td>
+      <form method="post" action="/creators/{{ cr.id }}/permission" style="display:flex;gap:6px">
+        <select name="permission_status">
+          {% for s in ['official', 'written', 'none'] %}
+          <option value="{{ s }}" {{ 'selected' if cr.permission_status == s else '' }}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Set</button>
+      </form>
+    </td>
+    <td class="muted">{{ cr.notes[:80] }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">No creators yet.</td></tr>
+  {% endfor %}
+</table>
+<form method="post" action="/creators/add" class="cred-form">
+  <input name="handle" placeholder="@handle" required>
+  <input name="platform" placeholder="platform (optional)">
+  <select name="permission_status">
+    <option value="none">none</option>
+    <option value="official">official</option>
+    <option value="written">written</option>
+  </select>
+  <button type="submit">Add creator</button>
 </form>
 
 <h2>Engines</h2>

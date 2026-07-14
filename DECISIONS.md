@@ -26,3 +26,16 @@
 - **D7 (2026-07-14, Phase 2):** Whisper/device knobs are env config
   (CONTENTOS_WHISPER_MODEL/_DEVICE, defaults small/cpu-int8), not Settings
   UI — they change rarely and only when hardware changes.
+- **D8 (2026-07-14, Phase 3):** No apscheduler: the posting scheduler is a
+  30s-poll publisher thread (same pattern as the queue worker). Calendars
+  compute jittered slots deterministically (sha256 of channel/date/slot) +
+  channel_id seconds so channels can never share an identical moment.
+- **D9 (2026-07-14, Phase 3):** The security-review skill can't run in this
+  repo (it hard-requires an origin remote; this repo never pushes by design).
+  Equivalent review done inline each security-relevant phase and noted in
+  PROGRESS.md; re-evaluate if the repo ever gains a remote.
+- **D10 (2026-07-14, Phase 3):** YouTube quota: uploads_per_day is enforced
+  in the connector via a KV daily counter (default 6/day per channel,
+  config-overridable); the 2026 API bucket is ~100/day so ours is a posting
+  policy, not a hard API ceiling. Unit-pool tracking deferred until
+  non-upload calls exist (analytics phase).

@@ -53,6 +53,38 @@ def test_no_publish_capability_in_api_v1():
 def test_ui_routes_serve(client):
     assert client.get("/").status_code == 200
     assert client.get("/settings").status_code == 200
+    assert client.get("/approvals").status_code == 200
+
+
+def test_approvals_and_schedule_endpoints(client, tmp_path):
+    media = tmp_path / "m.mp4"
+    media.write_bytes(b"x")
+    from core.approvals import submit_approval
+
+    submit_approval("demo", "API visible", media)
+    r = client.get("/api/v1/approvals", headers=auth())
+    assert r.status_code == 200
+    body = r.json()
+    assert body["pending"] == 1
+    assert body["items"][0]["title"] == "API visible"
+
+    r = client.get("/api/v1/schedule", headers=auth())
+    assert r.status_code == 200
+    assert {"scheduled", "due_now", "channels"} <= r.json().keys()
+
+
+def test_ui_approve_flow_and_api_read_only(client, tmp_path):
+    media = tmp_path / "m2.mp4"
+    media.write_bytes(b"x")
+    from core.approvals import get_approval, submit_approval
+
+    approval_id = submit_approval("demo", "Approve me", media)
+    r = client.post(f"/approvals/{approval_id}/approve", follow_redirects=False)
+    assert r.status_code == 303
+    assert get_approval(approval_id)["status"] == "approved"
+
+    # /api/v1 must have no way to do what the UI just did
+    assert client.post(f"/api/v1/approvals/{approval_id}/approve", headers=auth()).status_code in (404, 405)
 
 
 def test_csrf_origin_guard_blocks_foreign_posts(client):

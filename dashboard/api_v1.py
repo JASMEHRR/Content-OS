@@ -12,6 +12,9 @@ import hmac
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from core import CORE_API_VERSION, CORE_VERSION
+from core.approvals import approvals_summary, list_approvals
+from core.publish.channels import list_channels
+from core.publish.publisher import due_approved_items
 from core.queue import list_jobs, queue_summary
 from core.registry import engine_summaries
 from core.secrets.store import get_secret
@@ -34,6 +37,8 @@ router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 @router.get("/status")
 def status() -> dict:
     engines = engine_summaries()
+    queue = queue_summary()
+    approvals_counts = approvals_summary()
     return {
         "platform": "contentos",
         "version": CORE_VERSION,
@@ -43,12 +48,8 @@ def status() -> dict:
             "enabled": sum(1 for e in engines if e["enabled"]),
             "running": sum(1 for e in engines if e["status"] == "running"),
         },
-        "render_queue": {
-            "pending": queue_summary()["pending"],
-            "running": queue_summary()["running"],
-        },
-        # Populated in Phase 3; shape is stable for Jarvis from day one.
-        "approvals": {"pending": 0, "blocked": 0},
+        "render_queue": {k: queue[k] for k in ("pending", "running")},
+        "approvals": {k: approvals_counts[k] for k in ("pending", "blocked")},
     }
 
 
@@ -103,5 +104,31 @@ def queue() -> dict:
 
 @router.get("/approvals")
 def approvals() -> dict:
-    """Approval queue counts + summaries (read-only; no approve/reject here)."""
-    return {"pending": 0, "blocked": 0, "items": []}
+    """Approval queue counts + item summaries. READ-ONLY by design: approve/
+    reject/publish exist only in the dashboard UI."""
+    items = [
+        {"id": i["id"], "engine": i["engine"], "title": i["title"],
+         "status": i["status"], "blocked_reason": i["blocked_reason"],
+         "channel_id": i["channel_id"], "created_at": i["created_at"]}
+        for i in (list_approvals(status="pending") + list_approvals(status="blocked"))
+    ]
+    return {**approvals_summary(), "items": items}
+
+
+@router.get("/schedule")
+def schedule() -> dict:
+    """Scheduled publishes: approved items with their slots, and what's due now."""
+    approved = list_approvals(status="approved")
+    return {
+        "scheduled": [
+            {"id": i["id"], "title": i["title"], "engine": i["engine"],
+             "channel_id": i["channel_id"], "publish_after": i["publish_after"]}
+            for i in approved
+        ],
+        "due_now": [i["id"] for i in due_approved_items()],
+        "channels": [
+            {"id": c["id"], "name": c["name"], "platform": c["platform"],
+             "enabled": c["enabled"]}
+            for c in list_channels()
+        ],
+    }

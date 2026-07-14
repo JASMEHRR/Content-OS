@@ -38,3 +38,15 @@ input { background: #10131a; border: 1px solid var(--border); border-radius: 6px
 .cred-form { display: flex; gap: 10px; margin-top: 10px; }
 .cred-form input[name="key"] { width: 280px; }
 .cred-form input[name="value"] { flex: 1; }
+
+.btn-ok { background: var(--ok); }
+.btn-danger { background: var(--err); }
+
+.approval-list { display: flex; flex-direction: column; gap: 14px; }
+.approval-card { display: flex; gap: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; outline: none; }
+.approval-card.focused { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.approval-card.blocked { border-color: var(--err); margin-bottom: 10px; }
+.approval-card video { width: 180px; max-height: 320px; border-radius: 8px; background: #000; }
+.approval-body { flex: 1; min-width: 0; }
+.approval-actions { display: flex; gap: 10px; margin-top: 10px; }
+select { background: #10131a; border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 6px 8px; font-size: 13px; }

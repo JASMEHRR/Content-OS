@@ -1,5 +1,17 @@
 # core changelog
 
+## 0.3.0 — core API 1.0 (Phase 3)
+- Publishing: channels, connectors (YouTube real/private-forced, Instagram +
+  Pinterest staged, TikTok stub), calendars + jitter, publisher loop.
+- Approval queue: submit/approve/reject/block lifecycle; gate.py is the only
+  connector importer (lint-enforced) and re-checks creator permission +
+  compliance after human approval.
+- Creator registry with permission statuses; compliance rules per engine
+  (fails closed, optional LLM pass).
+- core.api additions (backward compatible): JobContext.submit_for_approval,
+  get_creator_by_handle.
+- Store: WAL mode enabled.
+
 ## 0.2.0 — core API 1.0 (Phase 2)
 - Render queue: SQLite jobs, priorities, per-engine quota fairness, worker
   thread (started by the dashboard), orphan recovery, progress tracking.

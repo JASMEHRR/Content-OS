@@ -16,7 +16,15 @@ REPO = Path(__file__).resolve().parents[1]
 ENGINES_DIR = REPO / "engines"
 
 CONNECTOR_PREFIX = "core.publish."
-CONNECTOR_ALLOWED = {"core.publish.base", "core.publish.gate", "core.publish.calendar"}
+# Non-connector publish modules; the connectors themselves (youtube, instagram,
+# pinterest, tiktok) are exactly what must stay behind the gate.
+CONNECTOR_ALLOWED = {
+    "core.publish.base",
+    "core.publish.gate",
+    "core.publish.calendar",
+    "core.publish.channels",
+    "core.publish.publisher",
+}
 ALLOWED_CONNECTOR_IMPORTERS = {
     REPO / "core" / "publish" / "gate.py",
     REPO / "core" / "publish" / "__init__.py",
