@@ -30,7 +30,7 @@ from core.media import (
     trim,
 )
 from core.approvals import submit_approval
-from core.creators import get_creator_by_handle
+from core.creators import add_creator, get_creator_by_handle
 from core.publish.channels import get_channel_by_name
 from core.media.captions import Word
 from core.queue import get_job, submit_job
@@ -51,7 +51,7 @@ __all__ = [
     "transcribe_words", "get_tts_provider", "TTSError",
     "llm_complete", "LLMError", "LLMUnavailable",
     # publishing side (submission only — publishing itself is gate-internal)
-    "get_creator_by_handle", "get_channel_by_name",
+    "get_creator_by_handle", "get_channel_by_name", "add_creator",
 ]
 
 

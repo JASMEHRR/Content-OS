@@ -1,5 +1,10 @@
 # core changelog
 
+## 0.5.0 — core API 1.0 (Phase 5)
+- Engine panels: optional panel.py (get_panel_context / handle_action)
+  rendered and dispatched by the dashboard shell.
+- core.api additions (backward compatible): add_creator.
+
 ## 0.4.0 — core API 1.0 (Phase 4)
 - Engine runner: engine runs execute as "engine_run" queue jobs; state
   transitions (queued/running/idle/failed) recorded; params via JobContext.

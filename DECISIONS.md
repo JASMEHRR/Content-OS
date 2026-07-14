@@ -34,6 +34,15 @@
   repo (it hard-requires an origin remote; this repo never pushes by design).
   Equivalent review done inline each security-relevant phase and noted in
   PROGRESS.md; re-evaluate if the repo ever gains a remote.
+- **D11 (2026-07-14, Phase 5):** contentrewards.com renders campaign data as
+  Next.js RSC flight payloads (escaped JSON in script chunks), not plain DOM.
+  Parser reads the RSC payload first (467 live campaigns extracted) with the
+  DOM heuristic and clearly-marked mock data as fallbacks. Rate is parsed
+  from titles when present; the site exposes no structured rate field.
+- **D12 (2026-07-14, Phase 5):** Engine panels: optional panel.py with
+  get_panel_context()/handle_action(form) rendered/dispatched by the shell —
+  engines contribute UI without touching FastAPI. Campaign→creator one-click
+  uses core.api.add_creator with permission 'none' (stays publish-blocked).
 - **D10 (2026-07-14, Phase 3):** YouTube quota: uploads_per_day is enforced
   in the connector via a KV daily counter (default 6/day per channel,
   config-overridable); the 2026 API bucket is ~100/day so ours is a posting

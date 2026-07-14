@@ -1,0 +1,6 @@
+[engine]
+name = "clip_jobs"
+version = "0.1.0"
+core_api = "1.0"
+module = "engines.clip_jobs.engine"
+class = "ClipJobsEngine"

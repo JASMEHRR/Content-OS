@@ -1,0 +1,43 @@
+<h2>Campaign inbox</h2>
+{% if panel.last_fetch %}
+<p class="muted">Last fetch: {{ panel.last_fetch.at }} ·
+  {% if panel.last_fetch.source_ok %}live from contentrewards.com{% else %}
+  <span class="error">source unavailable — showing MOCK data</span>{% endif %}</p>
+{% else %}
+<p class="muted">No fetch yet — click Run now.</p>
+{% endif %}
+
+{% if panel.campaigns %}
+<table>
+  <tr><th>Campaign</th><th>Rate</th><th>Budget</th><th>Status</th><th>Actions</th></tr>
+  {% for c in panel.campaigns %}
+  <tr>
+    <td><a href="{{ c.url }}" target="_blank">{{ c.title }}</a>
+        {% if c.mock %}<span class="badge">MOCK</span>{% endif %}</td>
+    <td>{{ c.rate }}</td><td>{{ c.budget }}</td>
+    <td>
+      <form method="post" action="/engines/clip_jobs/panel-action" style="display:flex;gap:6px">
+        <input type="hidden" name="action" value="set_status">
+        <input type="hidden" name="campaign_id" value="{{ c.id }}">
+        <select name="status">
+          {% for s in panel.statuses %}
+          <option value="{{ s }}" {{ 'selected' if c.status == s else '' }}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Set</button>
+      </form>
+    </td>
+    <td>
+      {% if c.creator_added %}<span class="muted">in registry</span>
+      {% else %}
+      <form method="post" action="/engines/clip_jobs/panel-action">
+        <input type="hidden" name="action" value="add_creator">
+        <input type="hidden" name="campaign_id" value="{{ c.id }}">
+        <button type="submit">Add creator</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}

@@ -46,19 +46,21 @@
   item 1 sits in the queue, channel UNBOUND until `test-youtube` channel
   is created + credentialed in Settings. Live-verified /engines/demo and
   /approvals pages.
-- [ ] **Phase 5 — clip-jobs + polish + handoff**: contentrewards source,
-  campaign inbox, approval-queue UX (shortcuts/autoplay), JARVIS_API.md
-  complete, ENGINE_ADOPTION.md final, HANDOFF.md, final report.
+- [x] **Phase 5 — clip-jobs + polish + handoff** (2026-07-14): clip_jobs
+  engine (contentrewards.com RSC-payload parser, 467 LIVE campaigns in the
+  inbox, mock fallback clearly marked, tracking fields survive refresh),
+  panel context/action mechanism (panel.py get_panel_context/handle_action),
+  one-click campaign→creator registry (permission 'none' = publish-blocked),
+  HANDOFF.md complete, JARVIS_API.md/ENGINE_ADOPTION.md final. Approval
+  keyboard flow shipped in Phase 3; uploads table is the analytics scaffold.
+  80 tests green; live-verified panel rendering all 467 campaigns.
 
 ## Resume instructions for the next session
 1. Read this file, DECISIONS.md, and CLAUDE.md.
 2. `run.bat` should boot the dashboard; `.venv\Scripts\python.exe -m pytest -q`
    should be green before starting new work.
-3. Next up: Phase 5 — clip_jobs engine (contentrewards.com/discover source
-   via httpx + BeautifulSoup — install beautifulsoup4 + lxml; needs a panel
-   context/action mechanism so the campaign inbox can render and one-click
-   into the creator registry), approval-queue UX polish, JARVIS_API.md +
-   ENGINE_ADOPTION.md + HANDOFF.md finalization, final report per Part D.
+3. ALL FIVE PHASES COMPLETE. Next sessions: ClipForge/rezclips adoption per
+   docs/ENGINE_ADOPTION.md when the folders arrive.
 4. The demo's real PRIVATE YouTube upload needs Jasmehr: create the
    `test-youtube` channel in Settings, save the GCP client secret, Connect
    (OAuth), then approve item 1 in /approvals.

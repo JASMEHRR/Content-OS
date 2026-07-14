@@ -107,8 +107,20 @@ def engine_page(request: Request, name: str):
     from core.store import get_engine_state
 
     panel_template = None
+    panel_context = {}
     if (manifest.path / "panel.html").is_file():
         panel_template = f"{name}/panel.html"
+    if (manifest.path / "panel.py").is_file():
+        import importlib
+
+        try:
+            panel_mod = importlib.import_module(f"engines.{name}.panel")
+            if hasattr(panel_mod, "get_panel_context"):
+                panel_context = panel_mod.get_panel_context()
+        except Exception:
+            import logging
+
+            logging.getLogger("dashboard").exception("panel context failed for %s", name)
     engine_jobs = [j for j in list_jobs(limit=200) if j.engine == name][:15]
     engine_approvals = [a for a in list_approvals(limit=200) if a["engine"] == name][:15]
     return templates.TemplateResponse(
@@ -120,11 +132,34 @@ def engine_page(request: Request, name: str):
             "jobs": engine_jobs,
             "approvals": engine_approvals,
             "panel_template": panel_template,
+            "panel": panel_context,
             "core_version": CORE_VERSION,
             "core_api_version": CORE_API_VERSION,
             "page": "home",
         },
     )
+
+
+@router.post("/engines/{name}/panel-action")
+async def engine_panel_action(request: Request, name: str):
+    """Generic engine panel action: forwards the form to the engine's
+    panel.py handle_action(form_dict). Engines stay UI-framework-free."""
+    manifest = next((m for m in discover_engines() if m.name == name), None)
+    if manifest is None or not (manifest.path / "panel.py").is_file():
+        raise HTTPException(status_code=404)
+    import importlib
+
+    panel_mod = importlib.import_module(f"engines.{name}.panel")
+    if not hasattr(panel_mod, "handle_action"):
+        raise HTTPException(status_code=404)
+    form = dict(await request.form())
+    try:
+        panel_mod.handle_action(form)
+    except ValueError as exc:
+        import logging
+
+        logging.getLogger("dashboard").warning("panel action rejected for %s: %s", name, exc)
+    return RedirectResponse(f"/engines/{name}", status_code=303)
 
 
 @router.post("/engines/{name}/run-ui")
